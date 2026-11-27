@@ -36,9 +36,10 @@ test('Teams: hello opens ONE message with the greeting and the card; card button
   assert.match(JSON.stringify(updated[0].attachments[0].content), /Check your story/);
   assert.match(JSON.stringify(updated[0].attachments[0].content), /A child spoke up at camp\./);
 
-  await tap({ action: 'send', consent: 'true' });
+  await tap({ action: 'send', consent: 'true', voiceConsent: 'true' });
   assert.equal(saved.length, 1);
   assert.equal(saved[0].program, 'Camp');
+  assert.equal(saved[0].voiceConsent, true); // the worker's own box, as the card sends it
   assert.match(JSON.stringify(updated[1].attachments[0].content), /Sent\. The Foundation team will review/);
   assert.match(JSON.stringify(updated[1].attachments[0].content), /A child spoke up at camp\./);
 });
@@ -76,8 +77,9 @@ test('Teams: Submit without the permission box saves nothing and asks on the sam
   assert.equal(saved.length, 0);
   assert.equal(updated[1].id, 'c');
   assert.match(JSON.stringify(updated[1].attachments[0].content), /tick the permission box/);
-  await tap({ action: 'send', consent: 'true' });
+  await tap({ action: 'send', consent: 'true', voiceConsent: 'false' });
   assert.equal(saved.length, 1);
+  assert.equal(saved[0].voiceConsent, false); // optional: unticked still sends
 });
 
 test('Teams: the microphone opens the recorder; the words and the recording land on the card; play opens a player', async () => {

@@ -9,13 +9,14 @@
  */
 import * as readline from 'readline';
 import { PROGRAMS } from './config';
-import { CONSENT_LABEL, Event, Out, Values, newSession, parseText, step } from './flow';
+import { CONSENT_LABEL, VOICE_CONSENT_LABEL, Event, Out, Values, newSession, parseText, step } from './flow';
 import { FileStore } from './store';
 
 const store = new FileStore();
 const session = newSession();
 const values: Values = {};
 let agreed = false; // the permission box on the review card
+let voiceAgreed = false; // the optional box for sharing the worker's voice publicly
 
 function render(out: Out) {
   if (out.say) console.log(`\nBear: ${out.say}`);
@@ -33,8 +34,11 @@ function render(out: Out) {
   console.log(`| What happened: ${v.values.whatHappened ?? ''}`);
   console.log(`| What changed:  ${v.values.whatChanged ?? ''}`);
   console.log(`| Photos: ${v.files.length ? v.files.map((f, i) => `${i + 1}. ${f.name}`).join(', ') : 'none'}`);
-  if (v.kind === 'review') console.log(`| [${agreed ? 'x' : ' '}] ${CONSENT_LABEL}`);
-  console.log(v.kind === 'form' ? '| [review]' : v.kind === 'review' ? '| [agree] [send] [edit]' : '| Sent. [again]');
+  if (v.kind === 'review') {
+    console.log(`| [${agreed ? 'x' : ' '}] ${CONSENT_LABEL}`);
+    console.log(`| [${voiceAgreed ? 'x' : ' '}] (optional) ${VOICE_CONSENT_LABEL}`);
+  }
+  console.log(v.kind === 'form' ? '| [review]' : v.kind === 'review' ? '| [agree] [voice] [send] [edit]' : '| Sent. [again]');
   console.log('+--------------------------------------------+');
 }
 
@@ -61,9 +65,12 @@ rl.on('line', async (line) => {
   } else if (lower === 'agree') {
     agreed = true;
     return console.log('(permission box ticked)');
-  } else if (lower === 'review') { agreed = false; event = { type: 'review', values: { ...values } }; }
-  else if (lower === 'edit') { agreed = false; event = { type: 'edit' }; }
-  else if (lower === 'send') event = { type: 'send', consent: agreed };
+  } else if (lower === 'voice') {
+    voiceAgreed = true;
+    return console.log('(voice box ticked)');
+  } else if (lower === 'review') { agreed = voiceAgreed = false; event = { type: 'review', values: { ...values } }; }
+  else if (lower === 'edit') { agreed = voiceAgreed = false; event = { type: 'edit' }; }
+  else if (lower === 'send') event = { type: 'send', consent: agreed, voiceConsent: voiceAgreed };
   else if (lower === 'again') { Object.keys(values).forEach((k) => delete (values as any)[k]); event = { type: 'again' }; }
   else if (lower === 'attach') event = { type: 'file', files: (arg || 'photo.jpg').split(/\s+/).map((name) => ({ name, url: `file://local/${name}` })) };
   else if (lower === 'remove') event = { type: 'removeFile', index: Number(arg) - 1, values: { ...values } };
@@ -72,6 +79,6 @@ rl.on('line', async (line) => {
   const out = step(session, event, PROGRAMS);
   if (out.submit) console.log(`(saved as ${await store.save(out.submit, Date.now())})`);
   if (event.type === 'startOver') Object.keys(values).forEach((k) => delete (values as any)[k]);
-  if (event.type === 'startOver' || event.type === 'again' || event.type === 'cancel') agreed = false;
+  if (event.type === 'startOver' || event.type === 'again' || event.type === 'cancel') agreed = voiceAgreed = false;
   render(out);
 });

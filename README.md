@@ -10,6 +10,7 @@ A Teams bot that lets a worker share a short, anonymous story in about two minut
 2. The worker picks a program from a dropdown and types what happened and what changed, or taps the **microphone** beside either question to speak the answer (see Voice below). **Everything stays on the card.** Nothing disappears as they go.
 3. **Review story** turns the same card into a read-only summary. They can attach photos in the chat, and it shows on the card. **Edit** goes back with everything kept.
 4. Before **Submit**, the worker ticks the **Permission to share** box: the child, family or person the story is about (or their parent or guardian) agreed that the Foundation can use it. Submit does nothing without it; the card asks them to tick the box. Going back with **Edit** clears it, so a changed story is confirmed again.
+   Below it is an optional box, **Sharing your voice**: the worker's own consent for the Foundation to share recordings of their voice telling the story on public platforms such as YouTube. Unticked means no, and the story is sent either way. It is saved with the story (`voiceConsent`) and shows on the sent card.
 5. **Submit** saves the story. The card stays on screen and says the Foundation team will review it.
 6. If the privacy check finds a name, phone number, email, link or postal code, the same card shows a message and keeps everything typed. Nothing is saved.
 
@@ -42,7 +43,7 @@ npm install
 npm run preview
 ```
 
-Then open **http://localhost:3979**. This plays the same flow and the same card the Teams bot uses, in a phone-sized chat (switch to **Desktop** at the top). Nothing is saved. Press Ctrl+C in the terminal to stop it.
+Then open **http://localhost:3979**. This plays the same flow and the same card the Teams bot uses, inside a phone frame on a laptop, or full screen on a phone (switch to **Desktop** at the top right; add `?view=desktop` or `?view=phone` to the link to pick one). Nothing is saved. Press Ctrl+C in the terminal to stop it. For another port, run `yarn preview --port 3000`.
 
 ## 1. Try it in the terminal (2 minutes)
 
@@ -52,13 +53,13 @@ npm test          # builds and runs the tests
 npm run local     # plays the card in the terminal; stories go to data/stories.json
 ```
 
-In `npm run local`, type: `hi`, then `1` (program), `happened ...`, `changed ...`, `review`, `attach photo.jpg`, `send`.
+In `npm run local`, type: `hi`, then `1` (program), `happened ...`, `changed ...`, `review`, `attach photo.jpg`, `agree` (the permission box), optionally `voice` (the voice box), then `send`.
 
 ## 2. Create the SharePoint list (for STORE=graph)
 
 Create a list called **Unreviewed stories** with these columns. Create each one **without spaces first**, then rename the display name if you like (the internal name stays the same):
 
-`Program` (single line), `WhatHappened` (multiple lines), `WhatChanged` (multiple lines), `Status` (choice: Unreviewed, Approved, Not usable), `FileLink` (multiple lines of text, one link per attachment), `DurationSeconds` (number).
+`Program` (single line), `WhatHappened` (multiple lines), `WhatChanged` (multiple lines), `Status` (choice: Unreviewed, Approved, Not usable), `FileLink` (multiple lines of text, one link per attachment), `DurationSeconds` (number), `VoiceConsent` (Yes/No: the worker agreed their voice can be shared publicly).
 
 `DurationSeconds` is how long the worker took, so you can test the "about two minutes" target.
 
@@ -116,6 +117,8 @@ Without `STORE` (or with `STORE=file`) the preview stays a demo that saves nothi
 1. In the team's Google account, create a Sheet. Open **Extensions, Apps Script**, replace everything in `Code.gs` with `scripts/google-sheet-collector.gs`, and save.
 2. **Project Settings** (gear icon), **Script properties**: add `SECRET` with a long random value. Optionally add `FOLDER_ID` (the id from a Drive folder's link) for the story files; otherwise a "Bear Friends Stories files" folder is made on the first story.
 3. **Deploy, New deployment**, type **Web app**, execute as **Me**, access **Anyone**. Allow access when asked, then copy the web app URL (it ends in `/exec`). "Anyone" only means it can be called without signing in; the script refuses any request without the secret. If you change the script later, deploy a **new version** of the same deployment so the URL stays the same.
+
+The Sheet's last column, **Voice can be shared publicly**, is the worker's optional voice consent (Yes or No). If you set up the Sheet before that column existed, paste the updated script and deploy a new version: the heading is added on the next story, and older rows stay as they were.
 
 ### Host the pilot link on Render
 

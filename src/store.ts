@@ -43,6 +43,7 @@ export class FileStore implements StoryStore {
       files: d.files.map((f) => f.name),
       status: 'Unreviewed',
       durationSeconds: secondsTaken(d, at),
+      voiceConsent: d.voiceConsent,
     });
     await fs.writeFile(this.file, JSON.stringify(all, null, 2));
     return `file:${id}`;
@@ -161,6 +162,7 @@ export class GraphStore implements StoryStore {
             Status: 'Unreviewed',
             FileLink: fileLink,
             DurationSeconds: secondsTaken(d, at),
+            VoiceConsent: d.voiceConsent,
           },
         }),
       },
@@ -187,6 +189,7 @@ export class FlowStore implements StoryStore {
         fileUrl: d.files[0]?.url ?? '',
         files: d.files.map((f) => ({ name: f.name, url: f.url })),
         durationSeconds: secondsTaken(d, at),
+        voiceConsent: d.voiceConsent,
       }),
     });
     if (!res.ok) throw new Error(`Flow call failed: ${res.status}`);

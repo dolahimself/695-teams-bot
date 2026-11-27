@@ -102,8 +102,13 @@ export class BearFriendsBot extends TeamsActivityHandler {
           await context.sendActivity('Your recording could not be played here. Its words are in the box on your card.');
           return next();
         } else if (act === 'send') {
-          // The card sends the permission box as the text "true" or "false".
-          event = { type: 'send', story: value!.story as CarriedStory | undefined, consent: value!.consent === 'true' || value!.consent === true };
+          // The card sends each box as the text "true" or "false".
+          event = {
+            type: 'send',
+            story: value!.story as CarriedStory | undefined,
+            consent: value!.consent === 'true' || value!.consent === true,
+            voiceConsent: value!.voiceConsent === 'true' || value!.voiceConsent === true,
+          };
         } else if (act === 'edit') {
           event = { type: 'edit', story: value!.story as CarriedStory | undefined }; // checked in flow.ts
         } else if (act === 'again') {

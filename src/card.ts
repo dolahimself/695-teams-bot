@@ -1,6 +1,7 @@
 import { CardFactory, MessageFactory } from 'botbuilder';
 import {
-  CONSENT_LABEL, CarriedStory, FileKind, GREETING, MAX_FILES, OTHER_LABEL, PRIVACY_NOTE, Recording, TEXT_FIELDS, TextField, View, fileKind,
+  CONSENT_LABEL, CarriedStory, FileKind, GREETING, MAX_FILES, OTHER_LABEL, PRIVACY_NOTE, Recording, TEXT_FIELDS, TextField,
+  VOICE_CONSENT_LABEL, View, fileKind,
 } from './flow';
 
 /**
@@ -206,12 +207,25 @@ export function buildCardJson(view: View, opts: CardOptions = {}): Record<string
         wrap: true,
         spacing: 'Medium',
       });
+      // The worker's own consent for their voice. Optional: left unticked, the story is still sent.
+      body.push({
+        type: 'Input.Toggle',
+        id: 'voiceConsent',
+        label: 'Sharing your voice (optional)',
+        title: VOICE_CONSENT_LABEL,
+        value: view.voiceConsent ? 'true' : 'false',
+        valueOn: 'true',
+        valueOff: 'false',
+        wrap: true,
+        spacing: 'Medium',
+      });
       // The buttons carry the story, so they still work if the server forgot the session (see CarriedStory).
       const story: CarriedStory = { values: v, files: view.files, startedAt: view.startedAt, recordings: view.recordings };
       actions.push({ type: 'Action.Submit', title: 'Submit', style: 'positive', data: { action: 'send', story } });
       actions.push({ type: 'Action.Submit', title: 'Edit', data: { action: 'edit', story } });
     } else {
       body.push(fact('Permission to share', 'Confirmed'));
+      body.push(fact('Sharing your voice', view.voiceConsent ? 'Agreed' : 'Not agreed'));
       actions.push({ type: 'Action.Submit', title: 'Share another story', data: { action: 'again' } });
     }
   }

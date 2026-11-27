@@ -5,7 +5,7 @@ import { MAX_FILE_BYTES, SheetStore } from '../src/sheet';
 import { createStore } from '../src/store';
 
 const draft = (over: Partial<Draft> = {}): Draft => ({
-  program: 'Camp', whatHappened: 'A child read aloud.', whatChanged: 'More confident.', files: [], startedAt: 1000, recordings: {}, ...over,
+  program: 'Camp', whatHappened: 'A child read aloud.', whatChanged: 'More confident.', files: [], startedAt: 1000, recordings: {}, voiceConsent: false, ...over,
 });
 
 /** A stand-in for the Apps Script web app. `reply` decides the answer to each POST. */
@@ -43,7 +43,7 @@ test('SheetStore: sends the story with the secret, then each photo and recording
   assert.equal(story.action, 'story');
   assert.deepEqual(story.story, {
     submittedAt: new Date(61_000).toISOString(), program: 'Camp', whatHappened: 'A child read aloud.', whatChanged: 'More confident.',
-    durationSeconds: 60, permissionConfirmed: true,
+    durationSeconds: 60, permissionConfirmed: true, voiceConsent: false,
   });
   assert.deepEqual({ ...photo, base64: Buffer.from(photo.base64, 'base64').toString() },
     { secret: 'shh', action: 'file', storyId: 'S-1', name: 'one.jpg', type: 'image/jpeg', base64: 'photo-1', kind: 'photo' });
@@ -93,4 +93,12 @@ test('createStore: STORE=sheet needs the address and the secret', () => {
   assert.throws(() => createStore({ STORE: 'sheet' }), /SHEET_URL/);
   assert.throws(() => createStore({ STORE: 'sheet', SHEET_URL: 'u' }), /SHEET_SECRET/);
   assert.ok(createStore({ STORE: 'sheet', SHEET_URL: 'u', SHEET_SECRET: 's' }) instanceof SheetStore);
+});
+
+test('SheetStore: the worker\'s voice consent goes with the story, Yes only when they ticked it', async () => {
+  const { calls, fetchFn } = fakeSheet();
+  const store = new SheetStore({ url: 'https://script.google.com/macros/s/X/exec', secret: 'shh' }, fetchFn);
+  await store.save(draft({ voiceConsent: true }), 2000);
+  await store.save(draft(), 2000);
+  assert.deepEqual(calls.map((c) => c.body.story.voiceConsent), [true, false]);
 });

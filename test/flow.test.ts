@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { findIdentifyingDetail, newSession, parseText, step } from '../src/flow';
+import { findIdentifyingDetail, newSession, parseText, step, viewOf } from '../src/flow';
 import { buildCardJson } from '../src/card';
 import { GraphStore } from '../src/store';
 
@@ -8,6 +8,7 @@ const PROGRAMS = ['Camp', 'Family support', 'Other'];
 const HAPPENED = 'A child finished a week at camp and spoke to the group for the first time.';
 const CHANGED = 'Their family says they are more confident at school.';
 const go = (s: ReturnType<typeof newSession>, e: Parameters<typeof step>[1], now = 0) => step(s, e, PROGRAMS, now);
+const viewOfLast = (s: ReturnType<typeof newSession>) => viewOf(s, PROGRAMS);
 
 test('first message is the card, with the program choice already on it', () => {
   const s = newSession();
@@ -159,12 +160,13 @@ test('GraphStore: gets a token, then creates the list item with Unreviewed statu
     return new Response(JSON.stringify({ id: '42' }), { status: 201 });
   }) as unknown as typeof fetch;
   const store = new GraphStore({ tenantId: 'T', clientId: 'C', clientSecret: 'S', siteId: 'SITE', listId: 'LIST' }, fake);
-  const id = await store.save({ program: 'Camp', whatHappened: 'a', whatChanged: 'b', files: [], startedAt: 0, recordings: {} }, 60_000);
+  const id = await store.save({ program: 'Camp', whatHappened: 'a', whatChanged: 'b', files: [], startedAt: 0, recordings: {}, voiceConsent: true }, 60_000);
   assert.equal(id, '42');
   const item = calls.find((c) => c.url.includes('/lists/LIST/items'))!;
   const body = JSON.parse(item.init!.body as string);
   assert.equal(body.fields.Status, 'Unreviewed');
   assert.equal(body.fields.DurationSeconds, 60);
+  assert.equal(body.fields.VoiceConsent, true);
 });
 
 test('GraphStore: uploads photos simply and big videos in chunks, one link per file', async () => {
@@ -183,7 +185,7 @@ test('GraphStore: uploads photos simply and big videos in chunks, one link per f
   }) as unknown as typeof fetch;
   const store = new GraphStore({ tenantId: 'T', clientId: 'C', clientSecret: 'S', siteId: 'S', listId: 'L', driveId: 'D' }, fake);
   await store.save(
-    { program: 'Camp', whatHappened: 'a', whatChanged: 'b', startedAt: 0, recordings: {},
+    { program: 'Camp', whatHappened: 'a', whatChanged: 'b', startedAt: 0, recordings: {}, voiceConsent: false,
       files: [{ name: 'p.jpg', url: 'https://src/photo' }, { name: 'v.mp4', url: 'https://src/video' }] },
     1000,
   );
@@ -316,6 +318,51 @@ test('Submit needs the permission box: without it nothing is saved and the revie
   const sent = JSON.stringify(buildCardJson(yes.view!));
   assert.match(sent, /PERMISSION TO SHARE/);
   assert.doesNotMatch(sent, /tick the permission box/);
+});
+
+test('the voice box is optional and separate: left unticked the story is still sent, ticked it is saved as agreed', () => {
+  const review = () => {
+    const s = newSession();
+    go(s, { type: 'start' });
+    go(s, { type: 'review', values: { program: 'Camp', whatHappened: HAPPENED, whatChanged: CHANGED } });
+    return s;
+  };
+  const s = review();
+  const toggles = (buildCardJson(viewOfLast(s)) as any).body.filter((b: any) => b.type === 'Input.Toggle');
+  assert.deepEqual(toggles.map((t: any) => t.id), ['consent', 'voiceConsent']); // permission first, then the voice box
+  const voice = toggles[1];
+  assert.equal(voice.label, 'Sharing your voice (optional)');
+  assert.match(voice.title, /my voice/);
+  assert.match(voice.title, /public platforms, such as YouTube/);
+  assert.equal(voice.value, 'false'); // never ticked for them
+
+  const no = go(s, { type: 'send', consent: true });
+  assert.equal(no.submit!.voiceConsent, false);
+  assert.match(JSON.stringify(buildCardJson(no.view!)), /SHARING YOUR VOICE.*Not agreed/);
+
+  const t = review();
+  assert.equal(go(t, { type: 'send', consent: true, voiceConsent: 'true' } as any).submit!.voiceConsent, false); // only a real tick counts
+  const u = review();
+  const yes = go(u, { type: 'send', consent: true, voiceConsent: true });
+  assert.equal(yes.submit!.voiceConsent, true);
+  const sent = JSON.stringify(buildCardJson(yes.view!));
+  assert.match(sent, /SHARING YOUR VOICE.*"Agreed"/);
+  assert.match(sent, /PERMISSION TO SHARE/);
+});
+
+test('the voice box alone never sends a story; the card comes back with the choice kept until Edit', () => {
+  const s = newSession();
+  go(s, { type: 'start' });
+  go(s, { type: 'review', values: { program: 'Camp', whatHappened: HAPPENED, whatChanged: CHANGED } });
+  const no = go(s, { type: 'send', voiceConsent: true });
+  assert.equal(no.submit, undefined);
+  assert.match(no.view!.error!, /tick the permission box/);
+  const box = (buildCardJson(no.view!) as any).body.find((b: any) => b.id === 'voiceConsent');
+  assert.equal(box.value, 'true'); // what they ticked is still ticked
+
+  go(s, { type: 'edit' });
+  const back = go(s, { type: 'review', values: { program: 'Camp', whatHappened: HAPPENED, whatChanged: CHANGED } });
+  assert.equal(back.view!.voiceConsent, false);
 });
 
 test('Edit clears the permission box, so a changed story is confirmed again', () => {

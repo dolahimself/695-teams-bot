@@ -105,10 +105,34 @@
     body:not([data-force=mobile]) .row.bot .col { flex:0 1 50%; max-width:50%; } body:not([data-force=mobile]) .row.bot .bubble { max-width:100%; } body:not([data-force=mobile]) .cardwrap { max-width:100%; width:100%; }
     body:not([data-force=mobile]) .composer { padding:10px 24px 16px; } body:not([data-force=mobile]) .composer .plus { background:none; color:var(--ink); font-size:20px; order:3; }
     body:not([data-force=mobile]) .pill { border-radius:6px; height:40px; } body:not([data-force=mobile]) .composer > svg { display:none; } body:not([data-force=mobile]) .composer .send { display:block; border:0; background:none; color:var(--brand); cursor:pointer; font:600 14px var(--font); } }
-  body[data-force=desktop] { }
+  /* Cellphone screen format. On a laptop or larger screen the preview shows inside a phone, the way workers
+     see the bot in Teams on their phones; the switch at the top right changes to desktop Teams. On a real
+     phone it simply fills the screen. Dialogs and the photo viewer open inside the phone (see .shell transform). */
+  .status, .viewswitch { display:none; }
+  @media (min-width:760px) {
+    .viewswitch { display:flex; gap:2px; position:fixed; top:7px; right:12px; z-index:70; padding:2px; background:#fff; border:1px solid #D1D1D1; border-radius:8px; }
+    .viewswitch button { min-height:28px; padding:0 12px; border:0; border-radius:6px; background:none; color:var(--mute); font:600 13px var(--font); cursor:pointer; }
+    .viewswitch button[aria-pressed=true] { background:#EEF0FB; color:var(--brand); }
+    .viewswitch button:focus-visible { outline:2px solid var(--brand); outline-offset:1px; }
+    body[data-force=mobile] { display:flex; align-items:center; justify-content:center; background:#E6E6EC; }
+    body[data-force=mobile] .shell { position:relative; transform:translateZ(0); flex:none; width:414px; height:min(868px, calc(100vh - 48px)); border:12px solid #1C1C1E; border-radius:56px; overflow:hidden; background:#fff; box-shadow:0 24px 60px rgba(0,0,0,.22); }
+    body[data-force=mobile] .status { display:flex; align-items:center; justify-content:space-between; flex:none; position:relative; height:48px; padding:0 24px 0 34px; font:600 15px var(--font); color:var(--ink); }
+    body[data-force=mobile] .status .island { position:absolute; top:11px; left:50%; transform:translateX(-50%); width:112px; height:32px; border-radius:18px; background:#1C1C1E; }
+    body[data-force=mobile] .status .sicons { display:flex; align-items:center; gap:6px; }
+    body[data-force=mobile] .tabbar { padding-bottom:24px; }
+    body[data-force=mobile] .shell::after { content:''; position:absolute; bottom:8px; left:50%; transform:translateX(-50%); width:134px; height:5px; border-radius:3px; background:#1C1C1E; }
+    body[data-force=mobile] .dlg, body[data-force=mobile] .viewer { top:48px; } /* below the status bar, as on a real phone */
+    body[data-force=mobile] .dlgbox { width:100%; height:100%; border-radius:0; }
+    body[data-force=mobile] .vstage { padding:8px 8px 16px; } body[data-force=mobile] .vstage .vbtn { background:rgba(0,0,0,.45); }
+  }
 </style>
-</head><body>
+</head><body data-force="mobile">
 <div class="shell">
+  <div class="status" aria-hidden="true"><span id="clock">9:41</span><span class="island"></span><span class="sicons">
+    <svg width="18" height="12" viewBox="0 0 18 12" fill="currentColor"><rect x="0" y="8" width="3" height="4" rx="1"/><rect x="5" y="5.5" width="3" height="6.5" rx="1"/><rect x="10" y="3" width="3" height="9" rx="1"/><rect x="15" y="0" width="3" height="12" rx="1"/></svg>
+    <svg width="16" height="12" viewBox="0 0 16 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M1.5 4.3a9.4 9.4 0 0113 0M4.3 7.2a5.4 5.4 0 017.4 0"/><circle cx="8" cy="10.2" r="1.4" fill="currentColor" stroke="none"/></svg>
+    <svg width="27" height="13" viewBox="0 0 27 13" fill="currentColor"><rect x=".5" y=".5" width="23" height="12" rx="3.5" fill="none" stroke="currentColor" opacity=".4"/><rect x="2" y="2" width="20" height="9" rx="2"/><path d="M25 4.5v4a2 2 0 000-4z" opacity=".4"/></svg>
+  </span></div>
   <div class="topbar"><div class="s"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="6"/><path d="M16 16l5 5"/></svg> Search</div></div>
   <div class="body">
     <div class="rail"><div class="nav "><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M6 16V11a6 6 0 0112 0v5l2 2H4zM10 21h4"/></svg><span>Activity</span></div><div class="nav on"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h16v11H9l-5 4z"/></svg><span>Chat</span></div><div class="nav "><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3"/><circle cx="17" cy="9" r="2.5"/><path d="M3 20a6 6 0 0112 0M15 15a5 5 0 016 4"/></svg><span>Teams</span></div><div class="nav "><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M8 3v4M16 3v4"/></svg><span>Calendar</span></div><div class="nav "><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 005 5L15 13l5 2v4a2 2 0 01-2 2A16 16 0 013 6a2 2 0 012-2z"/></svg><span>Calls</span></div></div>
@@ -123,7 +147,7 @@
         <h1>Bear Friends Stories</h1>
         <p class="lead">A quick way to share a story from camp, family support, youth programs or community events with the CFSGE Foundation team.</p>
         <h3>How it works</h3>
-        <ol><li>Pick the program and answer two short questions.</li><li>Check your story on the review card.</li><li>Tick the box to confirm you have permission to share it, then tap Submit. Nothing is sent until you do.</li></ol>
+        <ol><li>Pick the program and answer two short questions.</li><li>Check your story on the review card.</li><li>Tick the box to confirm you have permission to share it.</li><li>Choose whether the Foundation can share your voice publicly, such as on YouTube. This one is optional.</li><li>Tap Submit. Nothing is sent until you do.</li></ol>
         <h3>Before you submit, check</h3>
         <p>Ontario law protects personal information about the services children and families receive, and the agency must keep it safe and secure. Read down this list once before you tap Submit.</p>
         <ul class="check">
@@ -158,11 +182,13 @@
     </div>
   </div>
 </div>
+<div class="viewswitch" role="group" aria-label="Preview size"><button type="button" data-view="mobile" aria-pressed="true">Phone</button><button type="button" data-view="desktop" aria-pressed="false">Desktop</button></div>
 <span id="plus2" hidden></span>
 <script src="/ac.js"></script>
 <script>
 const sid = Math.random().toString(36).slice(2);
 const msgs = document.getElementById('msgs');
+const shell = document.querySelector('.shell'); // dialogs open in here, so they stay inside the phone
 let cardWrap = null;
 let currentCard = null;
 const blobs = new Map(); // preview://name -> local object URL, for thumbnails
@@ -301,7 +327,7 @@ function openViewer(photos, start, opener) {
     if (Math.abs(dx) > 40) go(dx < 0 ? 1 : -1);
   });
   document.addEventListener('keydown', onKey);
-  document.body.appendChild(v); show(); $('.vclose').focus();
+  shell.appendChild(v); show(); $('.vclose').focus();
 }
 
 // Same as Teams: the button opens a dialog that holds a real file picker.
@@ -318,7 +344,7 @@ function openFrame(url, title, key, onResult) {
   };
   window.addEventListener('message', onMsg);
   wrap.addEventListener('click', (e) => { if (e.target === wrap) close(); });
-  document.body.appendChild(wrap);
+  shell.appendChild(wrap);
 }
 
 async function openDialog() {
@@ -388,7 +414,7 @@ function drawPills() {
 function fromCard(d) {
   if (d.action === 'review') return { type: 'review', values: { program: d.program || '', whatHappened: d.whatHappened || '', whatChanged: d.whatChanged || '' } };
   if (d.action === 'removeFile') return { type: 'removeFile', index: d.index, values: { program: d.program || '', whatHappened: d.whatHappened || '', whatChanged: d.whatChanged || '' } };
-  if (d.action === 'send') return { type: 'send', story: d.story, consent: d.consent === 'true' };
+  if (d.action === 'send') return { type: 'send', story: d.story, consent: d.consent === 'true', voiceConsent: d.voiceConsent === 'true' };
   if (d.action === 'edit') return { type: 'edit', story: d.story };
   return { type: d.action };
 }
@@ -442,8 +468,21 @@ function tab(t) {
 }
 document.querySelectorAll('.tabs span').forEach((e) => e.onclick = () => tab(e.dataset.tab));
 document.getElementById('goChat').onclick = () => tab('chat');
+// Phone (the default) or desktop Teams, on a big screen. ?view=desktop or ?view=phone in the link picks one;
+// otherwise the switch remembers this viewer's last choice.
+const VIEW_KEY = 'bear-friends-view';
+function setView(v, remember) {
+  document.body.dataset.force = v;
+  document.querySelectorAll('.viewswitch button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.view === v)));
+  if (remember) try { localStorage.setItem(VIEW_KEY, v); } catch (e) { /* the switch still works for this visit */ }
+  msgs.scrollTop = msgs.scrollHeight;
+}
 const q = new URLSearchParams(location.search).get('view');
-if (q === 'mobile' || q === 'desktop') document.body.dataset.force = q;
+let savedView = null; try { savedView = localStorage.getItem(VIEW_KEY); } catch (e) { /* no storage: use the default */ }
+setView(q === 'desktop' ? 'desktop' : q === 'phone' || q === 'mobile' ? 'mobile' : savedView === 'desktop' ? 'desktop' : 'mobile');
+document.querySelectorAll('.viewswitch button').forEach((b) => b.onclick = () => setView(b.dataset.view, true));
+const tick = () => { document.getElementById('clock').textContent = new Date().toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }).replace(/\s?[AP]M$/i, ''); };
+tick(); setInterval(tick, 30000);
 const reset = () => { player.pause(); msgs.innerHTML = ''; cardWrap = null; lastStamp = 0; send({ type: 'start' }); };
 document.querySelectorAll('[data-reset]').forEach((b) => b.onclick = () => { tab('chat'); reset(); });
 document.getElementById('plus2').onclick = () => document.getElementById('file').click();

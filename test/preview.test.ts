@@ -43,11 +43,12 @@ test('pilot: a submitted story is saved once, with its recordings; the page is t
     assert.equal(unticked.sent, false);
     assert.equal(saved.length, 0); // the permission box still comes first
 
-    const sent = await event({ type: 'send', consent: true });
+    const sent = await event({ type: 'send', consent: true, voiceConsent: true });
     assert.equal(sent.sent, true);
     assert.match(JSON.stringify(sent.card), /Sent\. The project team will review it/);
     assert.equal(saved.length, 1);
     assert.equal(saved[0].program, 'Camp');
+    assert.equal(saved[0].voiceConsent, true);
     assert.deepEqual(saved[0].recordings.whatHappened, { url: '/recordings/abc', seconds: 12, text: STORY.whatHappened });
     await event({ type: 'send', consent: true });
     assert.equal(saved.length, 1); // a second tap does not save it twice

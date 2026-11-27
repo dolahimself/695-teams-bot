@@ -43,6 +43,8 @@ export interface Draft {
   startedAt: number;
   /** Voice answers the words came from, per story box. Stores that keep audio save these too. */
   recordings: Recordings;
+  /** The worker's own choice: the Foundation may share their voice telling this story on public platforms such as YouTube. */
+  voiceConsent: boolean;
 }
 
 export interface Values {
@@ -64,6 +66,8 @@ export interface Session {
   greeting: boolean;
   /** The worker ticked the permission box on the review card. Cleared whenever the story goes back to the form. */
   consent: boolean;
+  /** The optional box below it: the worker agrees their voice can be shared publicly. Unticked means no. */
+  voiceConsent: boolean;
   /** The latest voice recording for each story box, so the worker can play it back. */
   recordings: Recordings;
 }
@@ -86,6 +90,7 @@ export interface View {
   errorField?: keyof Values;
   greeting: boolean;
   consent: boolean;
+  voiceConsent: boolean;
   recordings: Recordings;
   programs: string[];
 }
@@ -118,8 +123,11 @@ export type Event =
   | { type: 'help' }
   | { type: 'review'; values: Values }
   | { type: 'edit'; story?: CarriedStory }
-  /** `consent` is the permission box on the review card. Nothing is saved without it. */
-  | { type: 'send'; story?: CarriedStory; consent?: boolean }
+  /**
+   * `consent` is the permission box on the review card. Nothing is saved without it.
+   * `voiceConsent` is the optional box for sharing the worker's voice publicly; the story is saved either way.
+   */
+  | { type: 'send'; story?: CarriedStory; consent?: boolean; voiceConsent?: boolean }
   /** One or more attachments. `values` is what is typed on the card right now, when the caller can read it. */
   | { type: 'file'; files: FileRef[]; values?: Values }
   | { type: 'removeFile'; index: number; values?: Values }
@@ -141,6 +149,9 @@ export interface Out {
 export const PRIVACY_NOTE = 'Please leave out names and identifying details.';
 export const CONSENT_LABEL =
   'I have permission to share this story. The child, family or person it is about (or their parent or guardian) agreed that the Foundation can use it.';
+/** The worker's personal consent, separate from the family's: optional, and the story is sent either way. */
+export const VOICE_CONSENT_LABEL =
+  'I agree that the Foundation can share recordings of my voice telling this story on public platforms, such as YouTube.';
 export const CONSENT_NEEDED = 'Please tick the permission box before you submit. Nothing has been sent.';
 export const GREETING = 'Hi, I am Bear Friends Stories. Share a story in about two minutes. ' + PRIVACY_NOTE;
 
@@ -148,7 +159,7 @@ const REMINDER = 'Your story card is above. Fill it in there, or say "start over
 const ALREADY_SENT = 'That story was already sent. Tap "Share another story" to start a new one.';
 
 export const newSession = (): Session => ({
-  phase: 'idle', values: {}, files: [], startedAt: 0, greeting: false, consent: false, recordings: {},
+  phase: 'idle', values: {}, files: [], startedAt: 0, greeting: false, consent: false, voiceConsent: false, recordings: {},
 });
 
 /**
@@ -175,6 +186,7 @@ export function viewOf(s: Session, programs: string[]): View {
     errorField: s.errorField,
     greeting: s.greeting && s.phase === 'form',
     consent: s.consent,
+    voiceConsent: s.voiceConsent,
     recordings: { ...s.recordings },
     programs,
   };
@@ -189,6 +201,7 @@ function begin(s: Session, now: number, greeting: boolean) {
   s.startedAt = now;
   s.greeting = greeting;
   s.consent = false;
+  s.voiceConsent = false;
   s.recordings = {};
 }
 
@@ -289,6 +302,7 @@ export function step(s: Session, e: Event, programs: string[], now: number = Dat
       s.error = undefined;
       s.errorField = undefined;
       s.consent = false;
+      s.voiceConsent = false;
 
       const fail = (msg: string, field: keyof Values): Out => {
         s.phase = 'form';
@@ -320,6 +334,7 @@ export function step(s: Session, e: Event, programs: string[], now: number = Dat
       }
       s.phase = 'form';
       s.consent = false; // a changed story needs the permission box ticked again
+      s.voiceConsent = false;
       s.error = undefined;
       s.errorField = undefined;
       return draw();
@@ -391,6 +406,8 @@ export function step(s: Session, e: Event, programs: string[], now: number = Dat
         if (checked.view?.kind !== 'review') return checked;
       }
       if (s.phase !== 'review') return { say: 'Please review your story first.' };
+      // Kept even when the permission box is missing, so the card comes back with the worker's choice.
+      s.voiceConsent = e.voiceConsent === true;
       if (e.consent !== true) {
         s.consent = false;
         s.error = CONSENT_NEEDED;
@@ -406,6 +423,7 @@ export function step(s: Session, e: Event, programs: string[], now: number = Dat
         files: [...s.files],
         startedAt: s.startedAt,
         recordings: { ...s.recordings },
+        voiceConsent: s.voiceConsent,
       };
       s.phase = 'sent';
       return { ...draw(), submit: draft };

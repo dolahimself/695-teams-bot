@@ -21,7 +21,8 @@
  */
 
 const SHEET = 'Stories';
-const HEADERS = ['ID', 'Submitted', 'Program', 'What happened', 'What changed', 'Photos', 'Recordings', 'Seconds taken', 'Permission confirmed', 'Status', 'Folder'];
+// New columns go at the end, so rows already in the Sheet stay in their columns.
+const HEADERS = ['ID', 'Submitted', 'Program', 'What happened', 'What changed', 'Photos', 'Recordings', 'Seconds taken', 'Permission confirmed', 'Status', 'Folder', 'Voice can be shared publicly'];
 const COL = { id: 1, photos: 6, recordings: 7, folder: 11 };
 
 function doPost(e) {
@@ -69,6 +70,7 @@ function addStory(s) {
     s.permissionConfirmed ? 'Yes' : 'No',
     'Unreviewed',
     folder.getUrl(),
+    s.voiceConsent ? 'Yes' : 'No', // the worker's own, optional consent (for example, YouTube)
   ]);
   return { ok: true, id: id };
 }
@@ -98,6 +100,9 @@ function storiesSheet() {
     sheet.appendRow(HEADERS);
     sheet.setFrozenRows(1);
     sheet.getRange(1, 1, 1, HEADERS.length).setFontWeight('bold');
+  } else if (sheet.getRange(1, HEADERS.length).getValue() === '') {
+    // A Sheet made by an older version of this script: add the new column headings.
+    sheet.getRange(1, 1, 1, HEADERS.length).setValues([HEADERS]).setFontWeight('bold');
   }
   return sheet;
 }

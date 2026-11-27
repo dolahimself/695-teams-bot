@@ -80,6 +80,7 @@ export class SheetStore implements StoryStore {
         whatChanged: d.whatChanged,
         durationSeconds: secondsTaken(d, at),
         permissionConfirmed: true, // the card does not let a story through without it
+        voiceConsent: d.voiceConsent === true, // optional: the worker's own choice
       },
     });
     const storyId = String(id);
