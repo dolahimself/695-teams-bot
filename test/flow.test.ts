@@ -88,7 +88,7 @@ test('several photos can be attached and show in the collection box', () => {
   assert.equal(out.view!.values.whatHappened, 'Half typed'); // typed text survives the redraw
   assert.equal(out.view!.values.program, 'Camp');
   const json = JSON.stringify(buildCardJson(out.view!));
-  assert.match(json, /Photos \(Reading notes, drawings - anonymized\) \(2\)/);
+  assert.match(json, /Photos \(Reading notes, drawings\s-\sanonymized\) \(2\)/);
   assert.match(json, /a\.jpg/);
   assert.doesNotMatch(json, /Video|VIDEOS/);
   assert.match(json, /Add more photos/);
@@ -316,7 +316,7 @@ test('Submit needs the permission box: without it nothing is saved and the revie
   const yes = go(s, { type: 'send', consent: true });
   assert.ok(yes.submit);
   const sent = JSON.stringify(buildCardJson(yes.view!));
-  assert.match(sent, /PERMISSION TO SHARE/);
+  assert.match(sent, /"Permission to share".*"Confirmed"/);
   assert.doesNotMatch(sent, /tick the permission box/);
 });
 
@@ -338,7 +338,7 @@ test('the voice box is optional and separate: left unticked the story is still s
 
   const no = go(s, { type: 'send', consent: true });
   assert.equal(no.submit!.voiceConsent, false);
-  assert.match(JSON.stringify(buildCardJson(no.view!)), /SHARING YOUR VOICE.*Not agreed/);
+  assert.match(JSON.stringify(buildCardJson(no.view!)), /"Sharing your voice".*"Not agreed"/);
 
   const t = review();
   assert.equal(go(t, { type: 'send', consent: true, voiceConsent: 'true' } as any).submit!.voiceConsent, false); // only a real tick counts
@@ -346,8 +346,8 @@ test('the voice box is optional and separate: left unticked the story is still s
   const yes = go(u, { type: 'send', consent: true, voiceConsent: true });
   assert.equal(yes.submit!.voiceConsent, true);
   const sent = JSON.stringify(buildCardJson(yes.view!));
-  assert.match(sent, /SHARING YOUR VOICE.*"Agreed"/);
-  assert.match(sent, /PERMISSION TO SHARE/);
+  assert.match(sent, /"Sharing your voice".*"Agreed"/);
+  assert.match(sent, /"Permission to share".*"Confirmed"/);
 });
 
 test('the voice box alone never sends a story; the card comes back with the choice kept until Edit', () => {

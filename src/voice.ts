@@ -152,8 +152,8 @@ const LISTEN_PAGE = `<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Your recording</title>
 <style>
-  body { margin:0; padding:16px; font-family:-apple-system,"SF Pro Text","Segoe UI",system-ui,sans-serif; color:#242424; display:flex; flex-direction:column; gap:12px; }
-  h1 { font-size:18px; margin:0; font-weight:600; } audio { width:100%; }
+  body { margin:0; padding:clamp(12px, 4vw, 20px); font-family:-apple-system,"SF Pro Text","Segoe UI",system-ui,sans-serif; color:#242424; display:flex; flex-direction:column; gap:12px; }
+  h1 { font-size:18px; margin:0; font-weight:600; } audio { display:block; width:100%; max-width:100%; min-height:44px; }
 </style></head><body>
 <h1>Your recording</h1>
 <audio controls autoplay preload="auto" src="__SRC__"></audio>
@@ -166,7 +166,7 @@ const RECORD_PAGE = `<!doctype html>
 <style>
   :root { --brand:#5B5FC7; --ink:#242424; --mute:#616161; --red:#C4314B; --font:-apple-system,"SF Pro Text","Segoe UI",system-ui,sans-serif; }
   * { box-sizing:border-box; } html,body { margin:0; min-height:100%; }
-  body { font-family:var(--font); color:var(--ink); background:#fff; padding:16px; display:flex; flex-direction:column; gap:12px; min-height:100vh; }
+  body { font-family:var(--font); color:var(--ink); background:#fff; padding:16px; padding:clamp(12px, 4vw, 20px); display:flex; flex-direction:column; gap:12px; min-height:100vh; min-height:100dvh; }
   h1 { font-size:18px; margin:0; font-weight:600; } .q { font-size:16px; font-weight:600; color:var(--ink); }
   p { margin:0; color:var(--mute); font-size:14px; line-height:1.4; }
   [hidden] { display:none !important; }
@@ -185,7 +185,9 @@ const RECORD_PAGE = `<!doctype html>
   .words label { font-size:14px; font-weight:600; }
   textarea { flex:1; width:100%; min-height:160px; border:1px solid #C8C8C8; border-radius:6px; padding:10px 12px; font:15px/1.45 var(--font); color:var(--ink); resize:vertical; }
   textarea:focus { outline:2px solid var(--brand); outline-offset:-1px; }
-  .row { display:flex; gap:8px; } .row button { flex:1; min-height:46px; border-radius:8px; font:600 15px var(--font); white-space:nowrap; cursor:pointer; border:1.5px solid var(--brand); background:#fff; color:var(--brand); padding:0 6px; }
+  /* With "Record again" showing, three buttons do not fit on a 320px screen: each keeps its words on one line,
+     and the main button moves to its own full-width row instead of its text spilling out */
+  .row { display:flex; flex-wrap:wrap; gap:8px; } .row button { flex:1 1 0; min-width:fit-content; min-height:46px; border-radius:8px; font:600 15px var(--font); white-space:nowrap; cursor:pointer; border:1.5px solid var(--brand); background:#fff; color:var(--brand); padding:0 12px; }
   .row button.go { background:var(--brand); color:#fff; } .row button:disabled { opacity:.45; cursor:default; }
 </style></head><body>
 <h1>Record your answer</h1>

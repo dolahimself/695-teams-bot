@@ -132,17 +132,18 @@ const ATTACH_PAGE = `<!doctype html>
 <style>
   :root { --brand:#5B5FC7; --ink:#242424; --mute:#616161; --font:-apple-system,"SF Pro Text","Segoe UI",system-ui,sans-serif; }
   * { box-sizing:border-box; } html,body { margin:0; min-height:100%; }
-  body { font-family:var(--font); color:var(--ink); background:#fff; padding:16px; display:flex; flex-direction:column; gap:14px; min-height:100vh; }
+  body { font-family:var(--font); color:var(--ink); background:#fff; padding:16px; padding:clamp(12px, 4vw, 20px); display:flex; flex-direction:column; gap:14px; min-height:100vh; min-height:100dvh; }
   h1 { font-size:18px; margin:0; font-weight:600; } p { margin:0; color:var(--mute); font-size:14px; line-height:1.4; }
   .pick { border:2px dashed #B8BAE6; border-radius:12px; background:#F5F5FC; color:var(--brand); min-height:96px; font:600 16px var(--font); display:flex; align-items:center; justify-content:center; text-align:center; padding:12px; cursor:pointer; }
   .pick.over { background:#E8EBFA; }
   ul { list-style:none; margin:0; padding:0; display:flex; flex-direction:column; gap:8px; flex:1; }
-  li { display:flex; gap:10px; align-items:center; border:1px solid #E0E0E0; border-radius:10px; padding:8px; }
+  /* Concentric: the 8px thumbnail and button corners + 8px padding + 1px border = 17px row corners */
+  li { display:flex; gap:10px; align-items:center; border:1px solid #E0E0E0; border-radius:17px; padding:8px; }
   li .th { width:52px; height:52px; border-radius:8px; object-fit:cover; background:#EEE; flex:none; display:flex; align-items:center; justify-content:center; font-size:11px; color:var(--mute); }
   li .m { flex:1; min-width:0; } li .n { font-size:14px; font-weight:600; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; } li .s { font-size:12px; color:var(--mute); }
   li .bar { height:4px; background:#E8E8E8; border-radius:2px; margin-top:6px; overflow:hidden; } li .bar i { display:block; height:100%; width:0; background:var(--brand); }
   li.err .s { color:#C4314B; }
-  li button { border:1px solid var(--brand); background:#fff; color:var(--brand); border-radius:8px; min-height:34px; padding:0 10px; font:600 13px var(--font); cursor:pointer; }
+  li button { flex:none; border:1px solid var(--brand); background:#fff; color:var(--brand); border-radius:8px; min-height:44px; padding:0 12px; font:600 14px var(--font); cursor:pointer; } /* 44px tap target */
   .row { display:flex; gap:8px; } .row button { flex:1; min-height:46px; border-radius:8px; font:600 16px var(--font); cursor:pointer; border:1.5px solid var(--brand); background:#fff; color:var(--brand); }
   .row button.go { background:var(--brand); color:#fff; } .row button:disabled { opacity:.45; cursor:default; }
 </style></head><body>

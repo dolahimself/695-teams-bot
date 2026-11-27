@@ -12,13 +12,21 @@ import {
 
 const text = (t: string, extra: Record<string, unknown> = {}) => ({ type: 'TextBlock', text: t, wrap: true, ...extra });
 
-function fact(label: string, value: string) {
+/**
+ * One answer on the review and sent cards: its question as a small grey label, the answer below it.
+ * The label sits close to its answer and the answers are spaced apart with a thin line between them,
+ * so each pair reads as one group. Labels are in sentence case (easier to read than capitals) and use
+ * the same words as the questions on the form, so the worker can see which answer is which.
+ */
+function fact(id: string, label: string, value: string, opts: { first?: boolean } = {}) {
   return {
     type: 'Container',
-    spacing: 'Small',
+    id: `fact-${id}`, // the preview styles these; Teams ignores the id
+    spacing: 'Large', // well apart from the answer before, while the label stays close to its own answer
+    separator: !opts.first,
     items: [
-      text(label.toUpperCase(), { size: 'Small', weight: 'Bolder', isSubtle: true }),
-      text(value, { spacing: 'None' }),
+      text(label, { size: 'Small', weight: 'Bolder', isSubtle: true }),
+      text(value, { spacing: 'Small' }),
     ],
   };
 }
@@ -33,7 +41,8 @@ const KIND_LABEL: Record<FileKind, string> = { photo: 'Photo', video: 'Video', a
 function attachments(view: View, editable: boolean) {
   const n = view.files.length;
   const items: unknown[] = [
-    text(n ? `Photos (Reading notes, drawings - anonymized) (${n})` : 'Photos (Reading notes, drawings - anonymized)', { size: 'Small', weight: 'Bolder', isSubtle: true }),
+    // No-break spaces keep "drawings - anonymized" together, so a narrow screen never leaves the dash dangling at a line end.
+    text(n ? `Photos (Reading notes, drawings\u00A0-\u00A0anonymized) (${n})` : 'Photos (Reading notes, drawings\u00A0-\u00A0anonymized)', { size: 'Small', weight: 'Bolder', isSubtle: true }),
   ];
   view.files.forEach((f, i) => {
     items.push({
@@ -68,7 +77,7 @@ function attachments(view: View, editable: boolean) {
     });
     items.push(text(`Up to ${MAX_FILES} per story.`, { size: 'Small', isSubtle: true, spacing: 'None' }));
   }
-  return { type: 'Container', style: 'emphasis', spacing: 'Medium', items };
+  return { type: 'Container', id: 'photos', style: 'emphasis', spacing: 'Medium', items };
 }
 
 export interface CardOptions {
@@ -120,8 +129,8 @@ function recordingPill(field: TextField, rec: Recording, assets: string) {
           items: [{
             type: 'Image',
             url: `${assets}/assets/play.png`,
-            width: '24px',
-            height: '24px',
+            width: '28px', // a bigger tap target on phones; the pill's end radius is sized around it
+            height: '28px',
             altText: `Play your recording (${time})`,
             // Teams cannot play sound inside a card, so it opens a small player; the preview plays it in place.
             selectAction: { type: 'Action.Submit', title: `Play your recording (${time})`, data: { action: 'play', field, msteams: { type: 'task/fetch' } } },
@@ -189,9 +198,9 @@ export function buildCardJson(view: View, opts: CardOptions = {}): Record<string
         ? banner(`Sent. ${opts.reviewTeam || 'The Foundation team'} will review it before anything is used.`, 'good')
         : banner('Nothing is sent until you tap Submit.', 'accent'),
     );
-    body.push(fact('Program', v.program ?? ''));
-    body.push(fact('What happened', v.whatHappened ?? ''));
-    body.push(fact('What changed', v.whatChanged ?? ''));
+    body.push(fact('program', 'Program', v.program ?? '', { first: true }));
+    body.push(fact('whatHappened', TEXT_FIELDS.whatHappened.label, v.whatHappened ?? ''));
+    body.push(fact('whatChanged', TEXT_FIELDS.whatChanged.label, v.whatChanged ?? ''));
     body.push(attachments(view, view.kind === 'review'));
     if (view.kind === 'review') {
       // Shown next to the box, where the worker is looking after tapping Submit.
@@ -224,8 +233,8 @@ export function buildCardJson(view: View, opts: CardOptions = {}): Record<string
       actions.push({ type: 'Action.Submit', title: 'Submit', style: 'positive', data: { action: 'send', story } });
       actions.push({ type: 'Action.Submit', title: 'Edit', data: { action: 'edit', story } });
     } else {
-      body.push(fact('Permission to share', 'Confirmed'));
-      body.push(fact('Sharing your voice', view.voiceConsent ? 'Agreed' : 'Not agreed'));
+      body.push(fact('consent', 'Permission to share', 'Confirmed', { first: true }));
+      body.push(fact('voiceConsent', 'Sharing your voice', view.voiceConsent ? 'Agreed' : 'Not agreed'));
       actions.push({ type: 'Action.Submit', title: 'Share another story', data: { action: 'again' } });
     }
   }

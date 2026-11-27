@@ -74,8 +74,8 @@ test('Teams: the button opens the upload dialog; files from the dialog land in t
 
   await adapter.send({ type: ActivityTypes.Invoke, name: 'task/submit', value: {} } as any).startTest();
   const cards = [...sent, ...updated].filter((a) => a.attachments?.length).map((a) => JSON.stringify(a.attachments[0].content));
-  const card = cards.find((c) => c.includes('Photos (Reading notes, drawings - anonymized) (2)')) ?? cards[cards.length - 1];
-  assert.match(card, /Photos \(Reading notes, drawings - anonymized\) \(2\)/);
+  const card = cards.find((c) => /Photos \(Reading notes, drawings\s-\sanonymized\) \(2\)/.test(c)) ?? cards[cards.length - 1];
+  assert.match(card, /Photos \(Reading notes, drawings\s-\sanonymized\) \(2\)/);
   assert.match(card, /a\.jpg/);
   assert.match(card, /Half typed/);
   assert.match(card, /Add more photos/);
