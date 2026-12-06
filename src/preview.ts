@@ -7,6 +7,7 @@ import { Event, GREETING, Out, Session, isTextField, newSession, step, viewOf } 
 import { createTranscriber } from './speech';
 import { StoryStore, createStore } from './store';
 import { createVoice } from './voice';
+import { demoPrograms, loadDemo, prefillDemo } from './demo';
 
 /** Stores that keep stories somewhere real. STORE=file (or none) leaves the preview a demo that saves nothing. */
 const COLLECTING_STORES = ['sheet', 'graph', 'flow'];
@@ -68,19 +69,32 @@ export function createPreviewApp(opts: PreviewOptions = {}) {
     res.sendFile(path.join(root, 'node_modules', 'adaptivecards', 'dist', 'adaptivecards.min.js')),
   );
   app.get('/', (_req, res) => res.sendFile(path.join(root, 'public', 'preview.html')));
+  // Presentation demo: the same page, with the story card opened already filled in (assets/demo/story.json).
+  // Demo requests never save anything, even on a pilot.
+  const demo = loadDemo(root);
+  app.get(['/demo', '/demo/'], (_req, res) => res.sendFile(path.join(root, 'public', 'preview.html')));
   // Tells the page whether this is a demo or a pilot collecting real stories, so it can say so.
-  app.get('/config', (_req, res) => res.json({ collecting, notice: collecting ? env.PILOT_NOTICE || DEFAULT_PILOT_NOTICE : null, reviewTeam }));
+  app.get('/config', (req, res) => {
+    if (req.query.demo === '1') return res.json({ collecting: false, notice: null, reviewTeam });
+    res.json({ collecting, notice: collecting ? env.PILOT_NOTICE || DEFAULT_PILOT_NOTICE : null, reviewTeam });
+  });
 
   app.post('/event', async (req, res) => {
     try {
-      const { sid, event } = req.body as { sid: string; event: Event };
+      const { sid, event, demo: demoPage } = req.body as { sid: string; event: Event; demo?: boolean };
+      const isDemo = demoPage === true && !!demo;
+      const programs = isDemo ? demoPrograms(PROGRAMS, demo!) : PROGRAMS;
       let session = sessions.get(sid);
       if (!session || (event as Event).type === 'start') {
         session = newSession();
         sessions.set(sid, session);
       }
-      let out: Out = step(session, event, PROGRAMS);
-      if (out.submit && store) {
+      let out: Out = step(session, event, programs);
+      if (isDemo && event.type === 'start') {
+        prefillDemo(session, demo!);
+        out = { ...out, view: viewOf(session, programs) };
+      }
+      if (out.submit && store && !isDemo) {
         const draft = out.submit;
         try {
           await store.save(draft, Date.now());
@@ -91,7 +105,7 @@ export function createPreviewApp(opts: PreviewOptions = {}) {
           console.error('save failed', err);
           // Put the story back in review so the worker can tap Submit again. Nothing is lost.
           session.phase = 'review';
-          out = { view: viewOf(session, PROGRAMS), say: 'I could not save that just now. Nothing was lost. Please tap Submit again in a minute.' };
+          out = { view: viewOf(session, programs), say: 'I could not save that just now. Nothing was lost. Please tap Submit again in a minute.' };
         }
       }
       res.json({

@@ -245,6 +245,8 @@
 <script src="/ac.js"></script>
 <script>
 const sid = Math.random().toString(36).slice(2);
+// /demo opens the story card already filled in with the presentation story. Demo requests never save anything.
+const DEMO = /^\/demo\/?$/.test(location.pathname);
 const msgs = document.getElementById('msgs');
 const shell = document.querySelector('.shell'); // dialogs open in here, so they stay inside the phone
 let cardWrap = null;
@@ -479,7 +481,7 @@ function fromCard(d) {
 }
 
 async function send(event) {
-  const res = await fetch('/event', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ sid, event }) });
+  const res = await fetch('/event', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(DEMO ? { sid, event, demo: true } : { sid, event }) });
   const r = await res.json();
   if (r.card) {
     if (r.greeting && r.newMessage) bubble('bot', r.greeting);
@@ -549,7 +551,7 @@ document.querySelectorAll('[data-reset]').forEach((b) => {
 });
 document.getElementById('plus2').onclick = () => document.getElementById('file').click();
 // Demo or pilot: a pilot collects real stories, so it says so above the chat.
-fetch('/config').then((r) => r.json()).then((c) => {
+fetch(DEMO ? '/config?demo=1' : '/config').then((r) => r.json()).then((c) => {
   const mode = document.getElementById('mode');
   mode.textContent = c.collecting ? c.notice : 'Demo: nothing you type here is saved.';
   mode.classList.toggle('real', !!c.collecting);
