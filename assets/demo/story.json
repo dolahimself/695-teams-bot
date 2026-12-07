@@ -4,6 +4,13 @@
   "program": "Summer Enrichment — Camp",
   "whatHappened": "I picked up a nine-year-old girl after camp, and she spent the ride home telling me about her day. She had made new friends and ridden a horse, Spirit. Her mom wasn’t in a position to afford an experience like this at the time, and the program helped make it possible.\n\nI felt teary listening to her from the back seat. So much of our work involves helping families through difficult moments. It meant a lot to share a happy one with her—to simply listen while she told me about her friends and Spirit.",
   "whatChanged": "She came home with new friendships, something exciting to share, and the memory of trying something new. Listening to her, I could hear how much she had enjoyed being there.",
-  "photo": { "file": "spirit-drawing.png", "contentType": "image/png" },
-  "audio": null
+  "photo": {
+    "file": "spirit-drawing.png",
+    "contentType": "image/png"
+  },
+  "audio": {
+    "file": "ride-home.mp3",
+    "seconds": 43,
+    "field": "whatHappened"
+  }
 }
